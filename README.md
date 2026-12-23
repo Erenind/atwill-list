@@ -1,6 +1,6 @@
 # AtWill（随意录）
 
-AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当前实现 Linux 桌面版，数据保存在本机 SQLite 数据库中。
+AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当前实现 Linux 桌面版和 Android 版，数据保存在本机 SQLite 数据库中。
 
 ## 当前功能
 
@@ -9,7 +9,7 @@ AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当�
 - 开始时间和结束时间均可留空；两者都填写时校验结束时间晚于开始时间
 - 完成后从主页隐藏，支持短时撤销，也可在数据库页面恢复
 - 查看全部记录的数据库表格，窄窗口下可横向滚动
-- 将全部记录导出为 UTF-8 BOM CSV，并使用 Linux 原生保存对话框选择位置
+- 将全部记录导出为 UTF-8 BOM CSV，并使用系统原生保存界面选择位置
 - 跟随系统自动切换浅色和深色主题
 - 应用内图标全部使用 SVG
 
@@ -23,7 +23,7 @@ nix-shell -p flutter --run 'flutter pub get'
 
 项目使用 Flutter 3.50.1 / Dart 3.14.0。`sqlite3` 的预编译动态库会通过 Flutter 的 native assets 机制自动打包进应用，无需另装 SQLite 开发包。
 
-## 运行
+## Linux 运行
 
 开发模式：
 
@@ -39,6 +39,26 @@ nix-shell -p flutter --run 'flutter build linux --release'
 ```
 
 窗口大小、平铺和最大化行为交由 Hyprland 管理。应用没有写死窗口尺寸或最小尺寸。
+
+## Android 构建
+
+Android 版可使用 Nix Store 中已有的 Android SDK、NDK、JDK 和 Gradle 完成构建：
+
+```bash
+./tool/build_android.sh
+```
+
+脚本会自动查找 `/nix/store` 中包含 API 36、Build Tools 36、NDK 28.2 和 CMake 3.22.1 的 Android SDK，以及 JDK 21。Gradle 9 由 Nix 提供；项目 `gradlew` 会优先使用当前 Nix shell 中的 `gradle`，不下载 Gradle wrapper distribution。
+
+构建输出：
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+Android 使用系统 Storage Access Framework 导出 CSV，不需要存储权限。
+
+当前 release 构建沿用 Flutter 模板的 debug signing config，适合本机安装测试；提交应用商店前需要替换为正式的 release keystore。
 
 ## 测试与检查
 
@@ -59,6 +79,8 @@ ${XDG_DATA_HOME:-$HOME/.local/share}/com.atwill.list/atwill_list.sqlite
 
 应用标识为 `com.atwill.list`。删除事项属于永久删除，删除前会显示确认对话框。
 
+Android 版的数据保存在应用私有数据目录，由 Android 系统根据应用标识管理。
+
 ## 目录结构
 
 ```text
@@ -72,9 +94,12 @@ lib/
 assets/
   icons/       功能 SVG 图标
   app_icon.svg 应用图标源文件
+android/       Android 工程、自适应图标和原生 CSV 保存桥接
 linux/
   runner/      GTK runner、原生文件选择器和窗口图标
+tool/
+  build_android.sh  自动使用 Nix Store 工具构建 APK
 test/          单元测试与 Widget 测试
 ```
 
-版本功能记录见 [v1.md](v1.md)。
+版本功能记录见 [v1.md](v1.md) 和 [v2.md](v2.md)。

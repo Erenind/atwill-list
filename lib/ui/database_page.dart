@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -75,21 +74,16 @@ class _DatabasePageState extends State<DatabasePage> {
 
     try {
       final suggestedName = CsvExporter.suggestedFileName(DateTime.now());
-      final selectedPath = await _fileSaveDialog.chooseCsvDestination(
-        suggestedName,
+      final savedLocation = await _fileSaveDialog.saveCsv(
+        suggestedName: suggestedName,
+        bytes: CsvExporter.buildBytes(widget.controller.events),
       );
-      if (selectedPath == null) {
+      if (savedLocation == null) {
         return;
       }
 
-      final outputPath = selectedPath.toLowerCase().endsWith('.csv')
-          ? selectedPath
-          : '$selectedPath.csv';
-      final bytes = CsvExporter.buildBytes(widget.controller.events);
-      await File(outputPath).writeAsBytes(bytes, flush: true);
-
       if (mounted) {
-        _showMessage('已导出到 $outputPath');
+        _showMessage('已导出到 $savedLocation');
       }
     } catch (_) {
       _showMessage('导出失败，请重试', isError: true);

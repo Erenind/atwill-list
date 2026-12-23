@@ -1,7 +1,7 @@
 name: atwill_list
 description: "AtWill 随意录 Linux 桌面版。"
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.2.0+4
 
 environment:
   sdk: ^3.14.0

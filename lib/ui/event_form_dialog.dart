@@ -192,7 +192,6 @@ class _EventFormDialogState extends State<_EventFormDialog> {
                         key: const ValueKey('event-start-field'),
                         controller: _startController,
                         label: '开始时间',
-                        helperText: '可留空',
                         hint: 'hh:mm',
                         tooltip: '选择开始时间',
                         onPick: () => _pickTime(
@@ -206,7 +205,6 @@ class _EventFormDialogState extends State<_EventFormDialog> {
                         key: const ValueKey('event-end-field'),
                         controller: _endController,
                         label: '结束时间',
-                        helperText: '可留空',
                         hint: 'hh:mm',
                         tooltip: '选择结束时间',
                         onPick: () => _pickTime(
@@ -297,7 +295,6 @@ class _EventFormDialogState extends State<_EventFormDialog> {
     required Key key,
     required TextEditingController controller,
     required String label,
-    required String helperText,
     required String hint,
     required String tooltip,
     required VoidCallback onPick,
@@ -308,7 +305,6 @@ class _EventFormDialogState extends State<_EventFormDialog> {
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        helperText: helperText,
         hintText: hint,
         suffixIcon: IconButton(
           tooltip: tooltip,

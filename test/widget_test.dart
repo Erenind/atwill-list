@@ -30,6 +30,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-event-button')));
     await tester.pumpAndSettle();
     expect(find.text('添加事件'), findsOneWidget);
+    expect(find.text('可留空'), findsNothing);
 
     final dateField = tester.widget<TextFormField>(
       find.byKey(const ValueKey('event-date-field')),

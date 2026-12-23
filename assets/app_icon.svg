@@ -1,5 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" fill="#FFFFFF"/>
-  <path d="M52 74h88M52 96h88M52 118h88" fill="none" stroke="#292826" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="146" cy="42" r="12" fill="#F08080"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 纯白背景 -->
+  <rect width="1024" height="1024" fill="#ffffff"/>
+
+  <!-- 错位的浅粉色色块 -->
+  <rect x="356" y="256" width="420" height="570" rx="68"
+        fill="#f9c4c4" stroke="#f9c4c4" stroke-width="44"/>
+
+  <!-- 长方形清单 -->
+  <rect x="288" y="188" width="420" height="570" rx="68"
+        fill="#ffffff" stroke="#2f3a56" stroke-width="44"/>
+
+  <g fill="none" stroke="#2f3a56" stroke-width="44"
+     stroke-linecap="round" stroke-linejoin="round">
+    <!-- 左侧装订线 -->
+    <path d="M250 330h80M250 473h80M250 616h80"/>
+    <!-- 勾选项与列表线 -->
+    <path d="M392 332l26 26 50-54M522 334h104"/>
+    <path d="M392 475l26 26 50-54M522 477h104"/>
+    <path d="M392 618l26 26 50-54M522 620h62"/>
+  </g>
+
+  <!-- 右上角小红点（主题色） -->
+  <circle cx="716" cy="196" r="88"
+          fill="#f08080" stroke="#ffffff" stroke-width="32"/>
 </svg>
