@@ -7,6 +7,8 @@ abstract interface class EventStore {
 
   Future<int> insert(EventDraft draft);
 
+  Future<void> insertMany(List<EventDraft> drafts);
+
   Future<void> update(int id, EventDraft draft);
 
   Future<void> setCompleted(int id, bool completed);

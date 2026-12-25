@@ -49,4 +49,47 @@ void main() {
     await expectLater(controller.addEvent(invalidDraft), throwsArgumentError);
     expect(controller.events, isEmpty);
   });
+
+  test('一次性添加多条事件并保持时间排序', () async {
+    await controller.addEvents(const [
+      EventDraft(
+        date: '2026-12-25',
+        startTime: '15:00',
+        endTime: '16:00',
+        title: '下午事项',
+      ),
+      EventDraft(
+        date: '2026-12-25',
+        startTime: '09:00',
+        endTime: '',
+        title: '上午事项',
+      ),
+    ]);
+
+    expect(controller.events, hasLength(2));
+    expect(controller.events.map((event) => event.title), ['上午事项', '下午事项']);
+    expect(controller.events.every((event) => !event.completed), isTrue);
+  });
+
+  test('批量添加前校验全部事件，失败时不写入任何一条', () async {
+    await expectLater(
+      controller.addEvents(const [
+        EventDraft(
+          date: '2026-12-25',
+          startTime: '09:00',
+          endTime: '10:00',
+          title: '合法事项',
+        ),
+        EventDraft(
+          date: '2026-12-25',
+          startTime: '10:00',
+          endTime: '09:00',
+          title: '无效事项',
+        ),
+      ]),
+      throwsArgumentError,
+    );
+
+    expect(controller.events, isEmpty);
+  });
 }

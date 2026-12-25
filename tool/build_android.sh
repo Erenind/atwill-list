@@ -68,6 +68,7 @@ export XDG_CACHE_HOME="$build_cache/xdg-cache"
 if command -v flutter >/dev/null 2>&1 &&
    command -v gradle >/dev/null 2>&1; then
   flutter build apk --release
+  cp build/app/outputs/flutter-apk/app-release.apk build/v3.1.apk
 else
   exec nix-shell -p flutter gradle_9 --run "$0"
 fi

@@ -1,6 +1,6 @@
 # AtWill（随意录）
 
-AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当前实现 Linux 桌面版和 Android 版，数据保存在本机 SQLite 数据库中。
+AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当前实现 Linux 桌面版和 Android 版，数据保存在本机 SQLite 数据库中。v3 的 AI 整理能力同时支持 Linux 与 Android。
 
 ## 当前功能
 
@@ -12,6 +12,9 @@ AtWill 是一个使用 Flutter 开发的本地事项记录应用。本仓库当�
 - 将全部记录导出为 UTF-8 BOM CSV，并使用系统原生保存界面选择位置
 - 跟随系统自动切换浅色和深色主题
 - 应用内图标全部使用 SVG
+- Linux 与 Android 版支持通过 OpenAI 兼容视觉模型，将文字和图片整理为多条待确认事件
+- 单次最多处理 4 张 JPEG、PNG 或 WebP 图片；确认前可逐项修改或移除
+- AI 结果统一校验后一次性写入数据库，并支持取消、120 秒超时和失败重试
 
 ## 环境与依赖
 
@@ -54,9 +57,10 @@ Android 版可使用 Nix Store 中已有的 Android SDK、NDK、JDK 和 Gradle �
 
 ```text
 build/app/outputs/flutter-apk/app-release.apk
+build/v3.1.apk
 ```
 
-Android 使用系统 Storage Access Framework 导出 CSV，不需要存储权限。
+Android 使用系统 Storage Access Framework 导出 CSV 和选择图片，不需要存储权限。release 清单包含联网权限，并允许应用内校验通过的局域网 HTTP 模型地址。
 
 当前 release 构建沿用 Flutter 模板的 debug signing config，适合本机安装测试；提交应用商店前需要替换为正式的 release keystore。
 
@@ -79,7 +83,15 @@ ${XDG_DATA_HOME:-$HOME/.local/share}/com.atwill.list/atwill_list.sqlite
 
 应用标识为 `com.atwill.list`。删除事项属于永久删除，删除前会显示确认对话框。
 
-Android 版的数据保存在应用私有数据目录，由 Android 系统根据应用标识管理。
+Linux 版 AI 设置保存在：
+
+```text
+${XDG_DATA_HOME:-$HOME/.local/share}/com.atwill.list/ai_settings.json
+```
+
+Linux 配置文件权限限制为 `0600`，其中包含可选 API Key。
+
+Android 版的数据和 AI 配置保存在应用私有数据目录，由 Android 系统根据应用标识管理。
 
 ## 目录结构
 
@@ -87,14 +99,14 @@ Android 版的数据保存在应用私有数据目录，由 Android 系统根据
 lib/
   data/        SQLite 实现与存储接口
   domain/      数据模型与校验规则
-  services/    CSV 导出与 Linux 保存对话框桥接
+  services/    CSV 导出、AI 请求、配置存储与 Linux 原生文件对话框桥接
   state/       应用状态控制器
   theme/       浅色与深色主题
   ui/          主页、数据库页面、表单和通用组件
 assets/
   icons/       功能 SVG 图标
   app_icon.svg 应用图标源文件
-android/       Android 工程、自适应图标和原生 CSV 保存桥接
+android/       Android 工程、自适应图标及原生 CSV/图片选择桥接
 linux/
   runner/      GTK runner、原生文件选择器和窗口图标
 tool/
@@ -102,4 +114,4 @@ tool/
 test/          单元测试与 Widget 测试
 ```
 
-版本功能记录见 [v1.md](v1.md) 和 [v2.md](v2.md)。
+版本功能记录见 [v1.md](v1.md)、[v2.md](v2.md) 和 [v3.md](v3.md)。

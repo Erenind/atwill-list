@@ -2,17 +2,32 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/ai.dart';
 import '../domain/event.dart';
+import '../services/ai_assistant.dart';
+import '../services/ai_settings_store.dart';
+import '../services/image_picker_service.dart';
 import '../state/event_controller.dart';
+import 'ai_assist_dialog.dart';
+import 'ai_settings_page.dart';
 import 'database_page.dart';
 import 'event_form_dialog.dart';
 import 'widgets/confirm_delete_dialog.dart';
 import 'widgets/svg_icon.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.controller});
+  const HomePage({
+    super.key,
+    required this.controller,
+    this.aiSettingsStore,
+    this.aiAssistant,
+    this.imagePicker,
+  });
 
   final EventController controller;
+  final AiSettingsStore? aiSettingsStore;
+  final AiAssistant? aiAssistant;
+  final ImagePickerService? imagePicker;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -20,6 +35,11 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int? _expandedEventId;
+
+  bool get _hasAi =>
+      widget.aiSettingsStore != null &&
+      widget.aiAssistant != null &&
+      widget.imagePicker != null;
 
   Future<void> _openAddDialog() {
     return showEventFormDialog(context, onSave: widget.controller.addEvent);
@@ -104,6 +124,65 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> _openAiSettings({bool popAfterSave = false}) async {
+    final store = widget.aiSettingsStore;
+    if (store == null) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (context) =>
+            AiSettingsPage(store: store, popAfterSave: popAfterSave),
+      ),
+    );
+  }
+
+  Future<void> _openAiAssist() async {
+    final store = widget.aiSettingsStore;
+    final assistant = widget.aiAssistant;
+    final imagePicker = widget.imagePicker;
+    if (store == null || assistant == null || imagePicker == null) {
+      return;
+    }
+
+    AiSettings? settings;
+    String? settingsError;
+    try {
+      settings = await store.load();
+      if (settings != null && !settings.isUsable) {
+        settingsError = '${settings.validationError}，请重新保存 AI 设置。';
+        settings = null;
+      }
+    } catch (_) {
+      settingsError = '无法读取 AI 配置，请打开设置后重新保存。';
+    }
+    if (!mounted) {
+      return;
+    }
+
+    final result = await showAiAssistDialog(
+      context,
+      settings: settings,
+      settingsError: settingsError,
+      assistant: assistant,
+      imagePicker: imagePicker,
+      onAddEvents: widget.controller.addEvents,
+    );
+    if (!mounted || result == null) {
+      return;
+    }
+    if (result.openSettings) {
+      await _openAiSettings(popAfterSave: true);
+      return;
+    }
+    final addedCount = result.addedCount;
+    if (addedCount != null) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(SnackBar(content: Text('已添加 $addedCount 条事件')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,10 +194,12 @@ class _HomePageState extends State<HomePage> {
             onSelected: (value) {
               if (value == 'database') {
                 _openDatabase();
+              } else if (value == 'ai_settings') {
+                unawaited(_openAiSettings());
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem<String>(
+            itemBuilder: (context) => [
+              const PopupMenuItem<String>(
                 value: 'database',
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -129,6 +210,18 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
+              if (_hasAi)
+                const PopupMenuItem<String>(
+                  value: 'ai_settings',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgIcon('assets/icons/ai.svg', size: 19),
+                      SizedBox(width: 10),
+                      Text('AI 设置'),
+                    ],
+                  ),
+                ),
             ],
             child: const Padding(
               padding: EdgeInsets.all(12),
@@ -194,15 +287,97 @@ class _HomePageState extends State<HomePage> {
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton(
-        key: const ValueKey('add-event-button'),
-        onPressed: _openAddDialog,
-        tooltip: '添加事件',
-        child: SvgIcon(
-          'assets/icons/add.svg',
-          size: 28,
-          color: Theme.of(context).colorScheme.onPrimary,
-          semanticLabel: '添加事件',
+      floatingActionButton: _hasAi
+          ? _AddAiBar(onAdd: _openAddDialog, onAi: _openAiAssist)
+          : FloatingActionButton(
+              key: const ValueKey('add-event-button'),
+              onPressed: _openAddDialog,
+              tooltip: '添加事件',
+              child: SvgIcon(
+                'assets/icons/add.svg',
+                size: 28,
+                color: Theme.of(context).colorScheme.onPrimary,
+                semanticLabel: '添加事件',
+              ),
+            ),
+    );
+  }
+}
+
+class _AddAiBar extends StatelessWidget {
+  const _AddAiBar({required this.onAdd, required this.onAi});
+
+  final VoidCallback onAdd;
+  final VoidCallback onAi;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.primary,
+      elevation: 3,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _BarAction(
+              key: const ValueKey('add-event-button'),
+              tooltip: '添加事件',
+              semanticLabel: '添加事件',
+              onTap: onAdd,
+              child: SvgIcon(
+                'assets/icons/add.svg',
+                size: 28,
+                color: theme.colorScheme.onPrimary,
+                semanticLabel: '添加事件',
+              ),
+            ),
+            _BarAction(
+              key: const ValueKey('ai-assist-button'),
+              tooltip: 'AI整理',
+              semanticLabel: 'AI整理',
+              onTap: onAi,
+              child: SvgIcon(
+                'assets/icons/ai.svg',
+                size: 27,
+                color: theme.colorScheme.onPrimary,
+                semanticLabel: 'AI整理',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BarAction extends StatelessWidget {
+  const _BarAction({
+    super.key,
+    required this.tooltip,
+    required this.semanticLabel,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final String semanticLabel;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Semantics(
+          button: true,
+          label: semanticLabel,
+          child: SizedBox(width: 58, height: 56, child: Center(child: child)),
         ),
       ),
     );

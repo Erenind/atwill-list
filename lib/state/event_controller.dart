@@ -45,6 +45,14 @@ class EventController extends ChangeNotifier {
     await _reload();
   }
 
+  Future<void> addEvents(List<EventDraft> drafts) async {
+    for (final draft in drafts) {
+      _ensureValid(draft);
+    }
+    await _store.insertMany(drafts);
+    await _reload();
+  }
+
   Future<void> updateEvent(int id, EventDraft draft) async {
     _ensureValid(draft);
     await _store.update(id, draft);

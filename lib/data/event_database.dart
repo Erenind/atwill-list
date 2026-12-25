@@ -66,6 +66,28 @@ class EventDatabase implements EventStore {
 
   @override
   Future<int> insert(EventDraft draft) async {
+    _insert(draft);
+    return _database.lastInsertRowId;
+  }
+
+  @override
+  Future<void> insertMany(List<EventDraft> drafts) async {
+    if (drafts.isEmpty) {
+      return;
+    }
+    _database.execute('BEGIN IMMEDIATE;');
+    try {
+      for (final draft in drafts) {
+        _insert(draft);
+      }
+      _database.execute('COMMIT;');
+    } catch (_) {
+      _database.execute('ROLLBACK;');
+      rethrow;
+    }
+  }
+
+  void _insert(EventDraft draft) {
     _database.execute(
       '''
       INSERT INTO events
@@ -80,7 +102,6 @@ class EventDatabase implements EventStore {
         draft.details,
       ],
     );
-    return _database.lastInsertRowId;
   }
 
   @override

@@ -37,17 +37,8 @@ static void set_window_icon(GtkWindow* window) {
   g_object_unref(icon);
 }
 
-static void file_dialog_method_call_cb(FlMethodChannel* channel,
-                                       FlMethodCall* method_call,
-                                       gpointer user_data) {
-  if (g_strcmp0(fl_method_call_get_name(method_call), "saveCsv") != 0) {
-    g_autoptr(GError) error = nullptr;
-    if (!fl_method_call_respond_not_implemented(method_call, &error)) {
-      g_warning("Failed to send method response: %s", error->message);
-    }
-    return;
-  }
-
+static void save_csv_method_call(FlMethodCall* method_call,
+                                 GtkWindow* window) {
   g_autofree gchar* suggested_name = g_strdup("atwill-list.csv");
   FlValue* arguments = fl_method_call_get_args(method_call);
   if (arguments != nullptr &&
@@ -63,7 +54,6 @@ static void file_dialog_method_call_cb(FlMethodChannel* channel,
     }
   }
 
-  GtkWindow* window = GTK_WINDOW(user_data);
   GtkFileChooserNative* dialog = gtk_file_chooser_native_new(
       "导出 CSV", window, GTK_FILE_CHOOSER_ACTION_SAVE, "保存", "取消");
   gtk_file_chooser_set_do_overwrite_confirmation(
@@ -92,6 +82,65 @@ static void file_dialog_method_call_cb(FlMethodChannel* channel,
       fl_method_success_response_new(result));
   g_autoptr(GError) error = nullptr;
   if (!fl_method_call_respond(method_call, method_response, &error)) {
+    g_warning("Failed to send method response: %s", error->message);
+  }
+}
+
+static void pick_images_method_call(FlMethodCall* method_call,
+                                    GtkWindow* window) {
+  GtkFileChooserNative* dialog = gtk_file_chooser_native_new(
+      "添加图片", window, GTK_FILE_CHOOSER_ACTION_OPEN, "选择", "取消");
+  gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), TRUE);
+
+  GtkFileFilter* filter = gtk_file_filter_new();
+  gtk_file_filter_set_name(filter, "图片（JPEG、PNG、WebP）");
+  const gchar* patterns[] = {
+      "*.jpg", "*.JPG", "*.jpeg", "*.JPEG",
+      "*.png", "*.PNG", "*.webp", "*.WEBP",
+  };
+  for (guint index = 0; index < G_N_ELEMENTS(patterns); index++) {
+    gtk_file_filter_add_pattern(filter, patterns[index]);
+  }
+  gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), filter);
+
+  const gint dialog_response =
+      gtk_native_dialog_run(GTK_NATIVE_DIALOG(dialog));
+  g_autoptr(FlValue) result = fl_value_new_list();
+  if (dialog_response == GTK_RESPONSE_ACCEPT) {
+    GSList* selected_paths =
+        gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(dialog));
+    for (GSList* item = selected_paths; item != nullptr; item = item->next) {
+      fl_value_append_take(
+          result, fl_value_new_string(static_cast<gchar*>(item->data)));
+    }
+    g_slist_free_full(selected_paths, g_free);
+  }
+  g_object_unref(dialog);
+
+  g_autoptr(FlMethodResponse) method_response = FL_METHOD_RESPONSE(
+      fl_method_success_response_new(result));
+  g_autoptr(GError) error = nullptr;
+  if (!fl_method_call_respond(method_call, method_response, &error)) {
+    g_warning("Failed to send method response: %s", error->message);
+  }
+}
+
+static void file_dialog_method_call_cb(FlMethodChannel* channel,
+                                       FlMethodCall* method_call,
+                                       gpointer user_data) {
+  const gchar* method_name = fl_method_call_get_name(method_call);
+  GtkWindow* window = GTK_WINDOW(user_data);
+  if (g_strcmp0(method_name, "saveCsv") == 0) {
+    save_csv_method_call(method_call, window);
+    return;
+  }
+  if (g_strcmp0(method_name, "pickImages") == 0) {
+    pick_images_method_call(method_call, window);
+    return;
+  }
+
+  g_autoptr(GError) error = nullptr;
+  if (!fl_method_call_respond_not_implemented(method_call, &error)) {
     g_warning("Failed to send method response: %s", error->message);
   }
 }
